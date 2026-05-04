@@ -1,0 +1,17 @@
+{
+  "name": "career-ops",
+  "version": "1.0.0",
+  "description": "Automated job discovery + AI scoring + CV generation",
+  "type": "commonjs",
+  "main": "run.js",
+  "scripts": {
+    "fetch": "node run.js fetch",
+    "score": "node run.js score",
+    "digest": "node run.js digest",
+    "eval": "node run.js eval"
+  },
+  "dependencies": {
+    "marked": "^12.0.0",
+    "playwright": "*"
+  }
+}

@@ -1,0 +1,11 @@
+*.db
+*.db-shm
+*.db-wal
+output/
+logs/
+node_modules/
+config.local.js
+.env
+profile.md
+cv.md
+scoring.log
