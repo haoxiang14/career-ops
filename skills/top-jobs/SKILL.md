@@ -19,11 +19,13 @@ Send the all-time highest-scored jobs from the career-ops database to Telegram.
 ## Instructions
 
 ```bash
-cd /home/radxa/career-ops && node --no-warnings run.js top 2>&1
+cd "${CAREER_OPS_DIR:-$HOME/career-ops}" && node --no-warnings run.js top 2>&1
 ```
 
-Report how many jobs were sent. If the user specifies a number (e.g. "top 10 jobs"), pass it as an argument:
+If the user specifies a number (e.g. "top 10 jobs"):
 
 ```bash
-cd /home/radxa/career-ops && node --no-warnings run.js top 10 2>&1
+cd "${CAREER_OPS_DIR:-$HOME/career-ops}" && node --no-warnings run.js top 10 2>&1
 ```
+
+Report how many jobs were sent.

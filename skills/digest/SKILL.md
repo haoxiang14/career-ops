@@ -11,12 +11,12 @@ triggers:
 
 # Career Digest
 
-Send a Telegram digest of the top-scored unseen jobs (score >= 7.0, up to 10).
+Send a Telegram digest of the top-scored unseen jobs (score >= threshold, up to 10).
 
 ## Instructions
 
 ```bash
-cd /home/radxa/career-ops && node run.js digest 2>&1
+cd "${CAREER_OPS_DIR:-$HOME/career-ops}" && node run.js digest 2>&1
 ```
 
 Report how many jobs were included in the digest.

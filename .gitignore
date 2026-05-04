@@ -8,4 +8,9 @@ config.local.js
 .env
 profile.md
 cv.md
+criteria.json
 scoring.log
+.codex
+check_*.js
+check-*.js
+_*.js

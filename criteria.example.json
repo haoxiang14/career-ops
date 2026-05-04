@@ -1,0 +1,51 @@
+{
+  "role": "blockchain forensics analyst",
+  "location": "Malaysia-based, remote-first preferred",
+
+  "keywords": [
+    "blockchain", "crypto", "web3", "defi", "on-chain", "onchain",
+    "forensic", "investigat", "compliance", "aml", "kyc", "osint",
+    "chainalysis", "trm", "elliptic", "threat intel", "financial crime",
+    "digital asset", "bitcoin", "ethereum", "solana", "nft"
+  ],
+
+  "scoringCriteria": [
+    "Role fit (25%): direct investigation/trace work vs tangential",
+    "Tools/tech match (20%): Chainalysis, TRM, AMLBot, on-chain analysis",
+    "Location (25%): REMOTE = highest, preferred region = high, global = acceptable, restricted regions = penalty",
+    "Seniority (15%): Mid-level = ideal, Junior = good if investigation focus, Senior management-only = lower",
+    "Company type (10%): established forensics firms, exchanges with investigation teams, well-funded protocols",
+    "Salary/comp (5%): mentioned and competitive"
+  ],
+
+  "locationScoring": [
+    "\"Remote\", \"Remote - Global\", \"Anywhere\" = 10/10",
+    "\"Malaysia\", \"Singapore\", \"Kuala Lumpur\", \"Johor\", \"Penang\", \"APAC\", \"ASEAN\", \"Asia\" = 9-10/10",
+    "\"Hong Kong\", \"Thailand\", \"Vietnam\", \"Indonesia\", \"Philippines\" = 7-8/10",
+    "\"London\", \"EU\", \"EMEA\" = 5-6/10",
+    "\"US\", \"USA\", \"North America\" with no remote = 3-4/10"
+  ],
+
+  "seniorityScoring": [
+    "\"Mid-level\", \"Mid level\", \"IC\" = 10/10",
+    "\"Junior\", \"Entry\", \"Associate\", \"Analyst\" with investigation focus = 8-9/10",
+    "\"Senior\" with hands-on investigation (not management-only) = 7-8/10",
+    "\"Lead\", \"Manager\", \"Director\", \"Head of\" management-only = 4-5/10"
+  ],
+
+  "ashbyCompanies": [
+    { "slug": "chainalysis-careers", "name": "Chainalysis" },
+    { "slug": "trm-labs", "name": "TRM Labs" }
+  ],
+
+  "playwrightTargets": {
+    "cryptojobslist": [
+      "https://cryptojobslist.com/blockchain-forensics",
+      "https://cryptojobslist.com/crypto-compliance"
+    ],
+    "web3career": [
+      "https://web3.career/blockchain-forensics-jobs",
+      "https://web3.career/crypto-compliance-jobs"
+    ]
+  }
+}

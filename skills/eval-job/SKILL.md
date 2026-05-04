@@ -12,7 +12,7 @@ triggers:
 
 # Evaluate Job
 
-Score a single job description against the candidate profile and optionally generate a tailored CV.
+Score a single job description against the candidate profile.
 
 ## Usage
 
@@ -24,7 +24,13 @@ Score a single job description against the candidate profile and optionally gene
 If the user pastes a JD directly, pipe it to the eval command:
 
 ```bash
-cd /home/radxa/career-ops && echo "{JD_TEXT}" | node run.js eval 2>&1
+cd "${CAREER_OPS_DIR:-$HOME/career-ops}" && echo "{JD_TEXT}" | node run.js eval 2>&1
+```
+
+If the user provides a URL:
+
+```bash
+cd "${CAREER_OPS_DIR:-$HOME/career-ops}" && node run.js eval "{URL}" 2>&1
 ```
 
 Present the score, breakdown, and reasoning to the user.

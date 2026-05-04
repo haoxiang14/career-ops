@@ -1,29 +1,34 @@
 const { jobId } = require('../../lib/hash');
+const config = require('../../config');
 
 let playwright;
 try {
   playwright = require('playwright');
-} catch (error) {
-  playwright = require('/home/radxa/.local/lib/node_modules/playwright');
+} catch (_) {
+  playwright = null;
 }
 
-const TARGETS = [
+const DEFAULT_TARGETS = [
   'https://web3.career/blockchain-forensics-jobs',
   'https://web3.career/crypto-compliance-jobs',
 ];
-const KEYWORDS = ['blockchain', 'forensic', 'compliance', 'crypto', 'web3', 'investigat', 'osint', 'defi', 'on-chain', 'threat intel', 'aml'];
+
+function getTargets() {
+  return (config.criteria.playwrightTargets && config.criteria.playwrightTargets.web3career)
+    || DEFAULT_TARGETS;
+}
+
+function getKeywords() {
+  return config.criteria.keywords || ['blockchain', 'crypto', 'web3'];
+}
 
 function matchesKeywords(text) {
   const haystack = (text || '').toLowerCase();
-  return KEYWORDS.some(function (keyword) {
-    return haystack.includes(keyword);
-  });
+  return getKeywords().some(function (keyword) { return haystack.includes(keyword); });
 }
 
 function delay(ms) {
-  return new Promise(function (resolve) {
-    setTimeout(resolve, ms);
-  });
+  return new Promise(function (resolve) { setTimeout(resolve, ms); });
 }
 
 function randomDelay() {
@@ -31,8 +36,12 @@ function randomDelay() {
 }
 
 async function fetchWeb3Career() {
-  let browser;
+  if (!playwright) {
+    console.error('web3career skipped: playwright not installed (run: npm install playwright)');
+    return [];
+  }
 
+  let browser;
   try {
     browser = await playwright.chromium.launch({
       executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined,
@@ -45,7 +54,7 @@ async function fetchWeb3Career() {
     const page = await context.newPage();
     const jobs = [];
 
-    for (const url of TARGETS) {
+    for (const url of getTargets()) {
       try {
         await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
         await page.waitForSelector('a[href*="/job/"], a[href*="/jobs/"]', { timeout: 20000 });
@@ -54,46 +63,31 @@ async function fetchWeb3Career() {
         const pageJobs = await page.$$eval('a[href*="/job/"], a[href*="/jobs/"]', function (anchors) {
           const seen = new Set();
           const rows = [];
-
           for (const anchor of anchors) {
             const href = anchor.href;
             const text = (anchor.innerText || '').trim();
-            if (!href || !text || seen.has(href)) {
-              continue;
-            }
+            if (!href || !text || seen.has(href)) continue;
             seen.add(href);
-
             const card = anchor.closest('article, li, tr, div');
             const cardText = card ? (card.innerText || '') : text;
-            rows.push({
-              href: href,
-              text: text,
-              cardText: cardText,
-            });
+            rows.push({ href, text, cardText });
           }
-
           return rows;
         });
 
         for (const item of pageJobs) {
-          if (!matchesKeywords(`${item.text}\n${item.cardText}`)) {
-            continue;
-          }
+          if (!matchesKeywords(`${item.text}\n${item.cardText}`)) continue;
 
-          const lines = item.cardText.split('\n').map(function (line) {
-            return line.trim();
-          }).filter(Boolean);
+          const lines = item.cardText.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
           const title = lines[0] || item.text;
           const company = lines[1] || 'Unknown';
-          const location = lines.find(function (line) {
-            return /remote|singapore|malaysia|global|apac/i.test(line);
-          }) || 'Remote';
+          const location = lines.find(function (l) { return /remote|global|apac|asia/i.test(l); }) || 'Remote';
 
           jobs.push({
             id: jobId(title, company, location),
-            title: title,
-            company: company,
-            location: location,
+            title,
+            company,
+            location,
             url: item.href,
             salary_min: null,
             salary_max: null,
@@ -113,9 +107,7 @@ async function fetchWeb3Career() {
     console.error(`web3career failed: ${error.message}`);
     return [];
   } finally {
-    if (browser) {
-      await browser.close();
-    }
+    if (browser) await browser.close();
   }
 }
 

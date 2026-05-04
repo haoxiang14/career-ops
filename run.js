@@ -74,9 +74,10 @@ async function runFetch() {
     ['cryptocurrencyjobs', fetchCryptoJobsCo],
     ['talentweb3', fetchTalentWeb3],
     ['remote3', fetchRemote3],
-    ['chainalysis', function () { return fetchAshby('chainalysis-careers', 'Chainalysis'); }],
-    ['trmlabs', function () { return fetchAshby('trm-labs', 'TRM Labs'); }],
     ['tether', fetchTether],
+    ...((config.criteria.ashbyCompanies || []).map(function (co) {
+      return [co.slug, function () { return fetchAshby(co.slug, co.name); }];
+    })),
   ];
 
   const results = await Promise.all(fetchers.map(async function (entry) {

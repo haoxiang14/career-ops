@@ -1,30 +1,67 @@
 const { callLLM } = require('./lib/llm');
+const config = require('./config');
 
-const PASS_KEYWORDS = [
+const DEFAULT_KEYWORDS = [
   'blockchain', 'crypto', 'web3', 'defi', 'on-chain', 'onchain',
   'forensic', 'investigat', 'compliance', 'aml', 'kyc', 'osint',
   'chainalysis', 'trm', 'elliptic', 'threat intel', 'financial crime',
   'digital asset', 'bitcoin', 'ethereum', 'solana', 'nft',
 ];
 
-function passesKeywordFilter(job) {
-  const text = `${job.title} ${job.company} ${job.description_raw || ''}`.toLowerCase();
-  return PASS_KEYWORDS.some(function (kw) { return text.includes(kw); });
+function getKeywords() {
+  return (config.criteria.keywords && config.criteria.keywords.length)
+    ? config.criteria.keywords
+    : DEFAULT_KEYWORDS;
 }
 
-// Extract compact profile summary to keep prompt small
+function passesKeywordFilter(job) {
+  const keywords = getKeywords();
+  const text = `${job.title} ${job.company} ${job.description_raw || ''}`.toLowerCase();
+  return keywords.some(function (kw) { return text.includes(kw); });
+}
+
 function compactProfile(profileMd) {
   const lines = profileMd.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
   return lines.slice(0, 20).join('\n');
 }
 
 function buildBatchPrompt(jobs, profile) {
+  const c = config.criteria;
+  const role = c.role || 'the candidate';
+  const location = c.location || 'remote-first preferred';
+
+  const DEFAULT_SCORING = [
+    'Role fit (25%): alignment between job responsibilities and candidate background',
+    'Skills match (20%): overlap between required skills and candidate\'s skills',
+    'Location (25%): REMOTE = highest, preferred regions = high, restricted regions = penalty',
+    'Seniority (15%): target level = ideal, adjacent levels acceptable',
+    'Company type (10%): companies matching candidate\'s sector preference',
+    'Salary/comp (5%): mentioned and competitive',
+  ];
+  const DEFAULT_LOCATION = [
+    '"Remote", "Remote - Global", "Anywhere" = 10/10',
+    'Preferred region = 9-10/10',
+    'Adjacent regions = 7-8/10',
+    'Other regions = 5-6/10',
+    'Restricted locations with no remote = 3-4/10',
+  ];
+  const DEFAULT_SENIORITY = [
+    'Mid-level = 10/10',
+    'Junior/Entry with relevant focus = 8-9/10',
+    'Senior hands-on = 7-8/10',
+    'Management-only = 4-5/10',
+  ];
+
+  const scoringLines = (c.scoringCriteria && c.scoringCriteria.length ? c.scoringCriteria : DEFAULT_SCORING).join('\n- ');
+  const locationLines = (c.locationScoring && c.locationScoring.length ? c.locationScoring : DEFAULT_LOCATION).join('\n- ');
+  const seniorityLines = (c.seniorityScoring && c.seniorityScoring.length ? c.seniorityScoring : DEFAULT_SENIORITY).join('\n- ');
+
   const jobLines = jobs.map(function (job, i) {
     const desc = (job.description_raw || '').slice(0, 300);
     return `[${i}] Title: ${job.title || ''} | Company: ${job.company || ''} | Location: ${job.location || ''}\n${desc}`;
   }).join('\n\n');
 
-  return `Score each job 0-10 for a blockchain forensics analyst (Malaysia-based, remote-first preferred).
+  return `Score each job 0-10 for a ${role} (${location}).
 
 PROFILE:
 ${profile}
@@ -33,28 +70,16 @@ JOBS:
 ${jobLines}
 
 SCORING CRITERIA (total 100%):
-- Role fit (25%): direct investigation/trace work vs tangential
-- Tools/tech match (20%): Chainalysis, TRM, AMLBot, on-chain analysis
-- Location (25%): REMOTE = highest, Malaysia/Singapore = high, APAC/ASEAN = good, Global = acceptable, US/EU-only = penalty
-- Seniority (15%): Mid-level = ideal, Junior = good (score higher if investigation focus), Senior-only = lower
-- Company type (10%): established forensics firms, exchanges with investigation teams, well-funded protocols
-- Salary/comp (5%): mentioned and competitive
+- ${scoringLines}
 
 LOCATION SCORING RULES (important):
-- "Remote", "Remote - Global", "Anywhere" = 10/10
-- "Malaysia", "Singapore", "Kuala Lumpur", "Johor", "Penang", "APAC", "ASEAN", "Asia" = 9-10/10
-- "Hong Kong", "Thailand", "Vietnam", "Indonesia", "Philippines" = 7-8/10
-- "London", "EU", "EMEA" = 5-6/10
-- "US", "USA", "North America" with no remote = 3-4/10
+- ${locationLines}
 
 SENIORITY SCORING RULES:
-- "Mid-level", "Mid level", "IC" = 10/10
-- "Junior", "Entry", "Associate", "Analyst" with investigation focus = 8-9/10
-- "Senior" with hands-on investigation (not management-only) = 7-8/10
-- "Lead", "Manager", "Director", "Head of" management-only = 4-5/10
+- ${seniorityLines}
 
 JSON only — array matching job order:
-[{"score":7.8,"reasoning":"Remote OK, mid-level forensics role at Chainalysis"},...]`;
+[{"score":7.8,"reasoning":"brief reason"},...]`;
 }
 
 async function scoreBatch(jobs, profileMd) {
@@ -64,7 +89,6 @@ async function scoreBatch(jobs, profileMd) {
 
   let parsed;
   try {
-    // Strip markdown code fences if present
     const clean = raw.replace(/^```[^\n]*\n?/, '').replace(/```$/, '').trim();
     parsed = JSON.parse(clean);
   } catch (_) {
@@ -84,7 +108,7 @@ async function scoreBatch(jobs, profileMd) {
 
 async function scoreJob(job, profileMd) {
   if (!passesKeywordFilter(job)) {
-    return { score: 0, breakdown: {}, reasoning: 'filtered: no crypto/forensics keywords' };
+    return { score: 0, breakdown: {}, reasoning: 'filtered: no matching keywords' };
   }
   const results = await scoreBatch([job], profileMd);
   return results[0];
